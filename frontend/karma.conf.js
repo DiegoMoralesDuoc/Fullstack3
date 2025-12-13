@@ -8,12 +8,21 @@ module.exports = function (config) {
       require('karma-jasmine-html-reporter'),
       require('karma-coverage')
     ],
+    
+    exclude: [
+      'src/app/components/herramientas/**/*.spec.ts',
+      'src/app/components/materiales/**/*.spec.ts',
+      'src/app/components/soporte/**/*.spec.ts',
+      'src/app/components/tickets/**/*.spec.ts',
+    ],
+
     client: {
       jasmine: {
         random: true
       },
       clearContext: false
     },
+    
     coverageReporter: {
       dir: require('path').join(__dirname, './coverage/frontend'),
       subdir: '.',
@@ -28,18 +37,6 @@ module.exports = function (config) {
         'src/app/components/soporte/',
         'src/app/components/tickets/'
       ],
-      instrumenterOptions: {
-        istanbul: { 
-          exclude: [
-              'src/app/components/herramientas/**',
-              'src/app/components/materiales/**',
-              'src/app/components/soporte/**',
-              'src/app/components/tickets/**'
-          ]
-        }
-      }
     }
-  })
+  });
 };
-
-

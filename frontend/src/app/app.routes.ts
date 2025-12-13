@@ -1,3 +1,4 @@
+/* istanbul ignore file */
 import { Routes } from '@angular/router';
 import { Login } from './components/login/login';
 import { RecuperarPass } from './components/recuperarpass/recuperarpass';

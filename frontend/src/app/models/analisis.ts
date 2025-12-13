@@ -1,3 +1,4 @@
+/* istanbul ignore file */
 export interface Analisis {
   id: number;
   nombre: string;
