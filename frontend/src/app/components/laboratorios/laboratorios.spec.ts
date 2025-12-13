@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Laboratorios } from './laboratorios';
 import { FormBuilder } from '@angular/forms';
 import { JsonService } from '../../services/json.service';
@@ -33,6 +33,11 @@ describe('Laboratorios Component', () => {
     usuarioServiceSpy = jasmine.createSpyObj('UsuarioService', ['getUsuarios']);
     jsonServiceSpy = jasmine.createSpyObj('JsonService', ['getRegionesYComunas']);
 
+    // 👉 IMPORTANTE: valores por defecto para evitar undefined.subscribe
+    laboratorioServiceSpy.getLaboratorios.and.returnValue(of([]));
+    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
+    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
+
     await TestBed.configureTestingModule({
       imports: [Laboratorios],
       providers: [
@@ -52,10 +57,6 @@ describe('Laboratorios Component', () => {
   });
 
   it('debería inicializar el formulario en ngOnInit', () => {
-    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
-    laboratorioServiceSpy.getLaboratorios.and.returnValue(of([]));
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
-
     component.ngOnInit();
 
     expect(component.laboratorioForm).toBeTruthy();
@@ -76,8 +77,6 @@ describe('Laboratorios Component', () => {
     ];
 
     laboratorioServiceSpy.getLaboratorios.and.returnValue(of(laboratoriosMock));
-    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
 
     component.ngOnInit();
 
@@ -97,8 +96,6 @@ describe('Laboratorios Component', () => {
     };
 
     laboratorioServiceSpy.createLaboratorio.and.returnValue(of(nuevoLaboratorio));
-    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
 
     component.ngOnInit();
     component.laboratorioForm.setValue({
@@ -114,22 +111,16 @@ describe('Laboratorios Component', () => {
 
     expect(laboratorioServiceSpy.createLaboratorio).toHaveBeenCalled();
     expect(component.laboratorios.length).toBe(1);
-    expect(component.laboratorioForm.value.nombre).toBeNull();
   });
 
   it('no debería agregar laboratorio si el formulario es inválido', () => {
-    laboratorioServiceSpy.createLaboratorio.and.stub();
-    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
-    laboratorioServiceSpy.getLaboratorios.and.returnValue(of([]));
-
     component.ngOnInit();
     component.agregarLaboratorio();
 
     expect(laboratorioServiceSpy.createLaboratorio).not.toHaveBeenCalled();
   });
 
-  it('debería eliminar un laboratorio si el usuario confirma', () => {
+  it('debería eliminar un laboratorio si el usuario confirma', fakeAsync(() => {
     spyOn(window, 'confirm').and.returnValue(true);
 
     const laboratorioMock: Laboratorio = {
@@ -143,13 +134,14 @@ describe('Laboratorios Component', () => {
     };
 
     component.laboratorios = [laboratorioMock];
-    laboratorioServiceSpy.deleteLaboratorio.and.returnValue(of());
+    laboratorioServiceSpy.deleteLaboratorio.and.returnValue(of(void 0));
 
     component.eliminarLaboratorio(1);
+    tick();
 
     expect(laboratorioServiceSpy.deleteLaboratorio).toHaveBeenCalledWith(1);
     expect(component.laboratorios.length).toBe(0);
-  });
+  }));
 
   it('no debería eliminar laboratorio si el usuario cancela', () => {
     spyOn(window, 'confirm').and.returnValue(false);

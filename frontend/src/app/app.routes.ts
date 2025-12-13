@@ -9,7 +9,7 @@ import { Listalluser } from './components/listalluser/listalluser';
 import { Tickets } from './components/tickets/tickets';
 import { Herramientas } from './components/herramientas/herramientas';
 import { Laboratorios } from './components/laboratorios/laboratorios';
-import { Analisis } from './components/analisis/analisis';
+import { AnalisisComponent } from './components/analisis/analisis';
 import { Materiales } from './components/materiales/materiales';
 import { AuthGuard } from './guards/auth.guard';
 
@@ -24,7 +24,7 @@ export const routes: Routes = [
   { path: 'listalluser', component: Listalluser, canActivate: [AuthGuard] },
   { path: 'tickets', component: Tickets, canActivate: [AuthGuard] },
   { path: 'laboratorios', component: Laboratorios, canActivate: [AuthGuard] },
-  { path: 'analisis', component: Analisis, canActivate: [AuthGuard] },
+  { path: 'analisis', component: AnalisisComponent, canActivate: [AuthGuard] },
   { path: 'herramientas', component: Herramientas, canActivate: [AuthGuard] },
   { path: 'materiales', component: Materiales, canActivate: [AuthGuard] },
   { path: '**', redirectTo: 'login' }

@@ -10,8 +10,6 @@ import { PLATFORM_ID } from '@angular/core';
     * muestra 4 cuadros con informacion del sistema
     */
 
-
-
 interface SmallBox {
   number: number | string;
   sup?: string;

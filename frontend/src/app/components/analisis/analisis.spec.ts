@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AnalisisComponent } from './analisis';
 import { FormBuilder } from '@angular/forms';
 import { PLATFORM_ID } from '@angular/core';
-import { JsonService } from '../../services/json.service';
 import { AnalisisService } from '../../services/analisis.service';
+import { JsonService } from '../../services/json.service';
 import { of } from 'rxjs';
 import { Analisis } from '../../models/analisis';
 
@@ -20,7 +20,13 @@ describe('AnalisisComponent', () => {
       'deleteAnalisis'
     ]);
 
-    jsonServiceSpy = jasmine.createSpyObj('JsonService', []);
+    jsonServiceSpy = jasmine.createSpyObj('JsonService', [
+      'getRegionesYComunas'
+    ]);
+
+    // valores por defecto
+    analisisServiceSpy.getAnalisis.and.returnValue(of([]));
+    jsonServiceSpy.getRegionesYComunas.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [AnalisisComponent],
@@ -42,12 +48,11 @@ describe('AnalisisComponent', () => {
   });
 
   it('debería crearse', () => {
+    component.ngOnInit();
     expect(component).toBeTruthy();
   });
 
   it('debería inicializar el formulario en ngOnInit', () => {
-    analisisServiceSpy.getAnalisis.and.returnValue(of([]));
-
     component.ngOnInit();
 
     expect(component.analisiForm).toBeTruthy();
@@ -55,12 +60,7 @@ describe('AnalisisComponent', () => {
   });
 
   it('debería mostrar sección admin si el usuario tiene rol admin', () => {
-    sessionStorage.setItem(
-      'currentUser',
-      JSON.stringify({ rol: 'admin' })
-    );
-
-    analisisServiceSpy.getAnalisis.and.returnValue(of([]));
+    sessionStorage.setItem('currentUser', JSON.stringify({ rol: 'admin' }));
 
     component.ngOnInit();
 
@@ -110,9 +110,8 @@ describe('AnalisisComponent', () => {
   });
 
   it('no debería agregar análisis si el formulario es inválido', () => {
-    analisisServiceSpy.createAnalisis.and.stub();
-
     component.ngOnInit();
+
     component.agregarAnalisi();
 
     expect(analisisServiceSpy.createAnalisis).not.toHaveBeenCalled();
@@ -121,11 +120,13 @@ describe('AnalisisComponent', () => {
   it('debería eliminar un análisis si el usuario confirma', () => {
     spyOn(window, 'confirm').and.returnValue(true);
 
+    component.ngOnInit();
+
     component.analisis = [
       { id: 1, nombre: 'A', tipo: 'B', fechaCreacion: new Date() }
     ];
 
-    analisisServiceSpy.deleteAnalisis.and.returnValue(of());
+    analisisServiceSpy.deleteAnalisis.and.returnValue(of(void 0));
 
     component.eliminarAnalisi(1);
 
@@ -135,6 +136,8 @@ describe('AnalisisComponent', () => {
 
   it('no debería eliminar análisis si el usuario cancela', () => {
     spyOn(window, 'confirm').and.returnValue(false);
+
+    component.ngOnInit();
 
     component.analisis = [
       { id: 1, nombre: 'A', tipo: 'B', fechaCreacion: new Date() }

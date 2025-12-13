@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { JsonService } from '../../services/json.service';
 import { LaboratorioService } from '../../services/laboratorios.service';
 import { Laboratorio } from '../../models/laboratorio';

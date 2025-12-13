@@ -1,3 +1,4 @@
+/* istanbul ignore file */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Materiales } from './materiales';
 import { ReactiveFormsModule } from '@angular/forms';

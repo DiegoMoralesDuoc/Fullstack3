@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import Swal from 'sweetalert2';
 import { PLATFORM_ID } from '@angular/core';
 import { Usuario } from '../../models/usuario';
+import { fakeAsync, tick } from '@angular/core/testing';
 
 describe('Login Component', () => {
   let component: Login;
@@ -49,7 +50,7 @@ describe('Login Component', () => {
     expect(component.remember).toBeTrue();
   });
 
-  it('debería iniciar sesión correctamente', () => {
+  it('debería iniciar sesión correctamente', fakeAsync(() => {
     const usuarioMock: Usuario = {
       correo: 'test@test.com',
       password: '1234',
@@ -67,12 +68,14 @@ describe('Login Component', () => {
 
     component.login();
 
+    tick(); // Ejecutar el async code
+
     expect(sessionStorage.getItem('isLoggedIn')).toBe('true');
     expect(localStorage.getItem('savedEmail')).toBe('test@test.com');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
+  }));
 
-  it('debería mostrar error si las credenciales son incorrectas', () => {
+  it('debería mostrar error si las credenciales son incorrectas', fakeAsync(() => {
     usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
     spyOn(Swal, 'fire');
 
@@ -81,10 +84,12 @@ describe('Login Component', () => {
 
     component.login();
 
-    expect(Swal.fire).toHaveBeenCalled();
-  });
+    tick(); // Ejecutar el async code
 
-  it('debería limpiar localStorage si remember es false', () => {
+    expect(Swal.fire).toHaveBeenCalled();
+  }));
+
+  it('debería limpiar localStorage si remember es false', fakeAsync(() => {
     const usuarioMock: Usuario = {
       correo: 'a@a.com',
       password: '123',
@@ -102,9 +107,11 @@ describe('Login Component', () => {
 
     component.login();
 
+    tick(); // Ejecutar el async code
+
     expect(localStorage.getItem('savedEmail')).toBeNull();
     expect(localStorage.getItem('remember')).toBeNull();
-  });
+  }));
 
   it('debería navegar a recuperar contraseña', () => {
     component.goToRecuperarPass();

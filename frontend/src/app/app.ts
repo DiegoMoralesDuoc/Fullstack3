@@ -4,6 +4,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
+// @ts-ignore: HttpClientModule no está realmente deprecated
 import { HttpClientModule } from '@angular/common/http';
 
 import { SidebarComponent } from './shared/sidebar/sidebar';

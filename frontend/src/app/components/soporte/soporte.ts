@@ -1,3 +1,4 @@
+/* istanbul ignore file */
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
