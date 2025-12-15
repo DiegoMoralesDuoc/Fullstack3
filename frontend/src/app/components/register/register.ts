@@ -40,7 +40,7 @@ export class Register implements OnInit {
 
   ngOnInit(): void {
     const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
-    if (!currentUser || (currentUser.rol !== 'Admin' && currentUser.rol !== 'Jefatura')) {
+    if (!currentUser || (currentUser.rol !== 'admin' && currentUser.rol !== 'jefatura')) {
       alert('No tienes permiso para registrar usuarios');
       this.router.navigate(['/dashboard']);
       return;

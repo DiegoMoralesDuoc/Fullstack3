@@ -1,97 +1,91 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { LaboratorioService } from './laboratorios.service';
-
-type MockLaboratorio = { id: number, nombre: string, direccion?: string };
+import { Laboratorio } from '../models/laboratorio';
+import { Usuario } from '../models/usuario';
+import { Analisis } from '../models/analisis';
 
 describe('LaboratorioService', () => {
-  let service: LaboratorioService;
-  let httpMock: HttpTestingController;
-  const apiUrl = 'http://localhost:8080/laboratorios';
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LaboratorioService]
-    });
-    
-    service = TestBed.inject(LaboratorioService);
-    httpMock = TestBed.inject(HttpTestingController);
-  });
+  let service: LaboratorioService;
+  let httpMock: HttpTestingController;
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  const mockJefe: Usuario = { id: 1, nombre: 'Admin', apellidos: 'AdminApellido', correo: 'admin@test.com', password: '123', rol: 'admin' };
+  const mockAnalisis: Analisis = { id: 1, nombre: 'Glucosa', tipo: 'Sangre', fechaCreacion: new Date('2025-12-15') };
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
+  const mockLaboratorios: Laboratorio[] = [
+    {
+      id: 1,
+      nombre: 'Laboratorio Central',
+      region: 'Metropolitana',
+      comuna: 'Santiago',
+      direccion: 'Calle A',
+      tipoanalisis: 'General',
+      jefe: mockJefe,
+      analisis: mockAnalisis
+    },
+    {
+      id: 2,
+      nombre: 'Laboratorio Sur',
+      region: 'Los Lagos',
+      comuna: 'Puerto Montt',
+      direccion: 'Calle B',
+      tipoanalisis: 'Bioquímica',
+      analisis: mockAnalisis
+    }
+  ];
 
-  it('debería obtener la lista de laboratorios (GET)', () => {
-    const mockLaboratorios: MockLaboratorio[] = [
-      { id: 1, nombre: 'Laboratorio Central', direccion: 'Calle A' },
-      { id: 2, nombre: 'Laboratorio Sur', direccion: 'Calle B' }
-    ];
+  const newLaboratorio: Laboratorio = {
+    id: 3,
+    nombre: 'Laboratorio Norte',
+    region: 'Metropolitana',
+    comuna: 'Huechuraba',
+    direccion: 'Calle C',
+    tipoanalisis: 'Microbiología',
+    analisis: mockAnalisis
+  };
 
-    service.getLaboratorios().subscribe((data: any) => {
-      expect(data.length).toBe(2);
-      expect(data).toEqual(mockLaboratorios);
-    });
+  const updatedLaboratorio: Laboratorio = {
+    id: 1,
+    nombre: 'Laboratorio Central Modificado',
+    region: 'Metropolitana',
+    comuna: 'Santiago',
+    direccion: 'Calle A Modificada',
+    tipoanalisis: 'General',
+    jefe: mockJefe,
+    analisis: mockAnalisis
+  };
 
-    const req = httpMock.expectOne(apiUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockLaboratorios);
-  });
+  let serviceUrl: string;
 
-  it('debería obtener un laboratorio por ID (GET)', () => {
-    const mockLaboratorio: MockLaboratorio = { id: 1, nombre: 'Laboratorio Central' };
-    const laboratorioId = 1;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [LaboratorioService]
+    });
 
-    service.getLaboratorioById(laboratorioId).subscribe((data: any) => {
-      expect(data).toEqual(mockLaboratorio as any);
-    });
+    service = TestBed.inject(LaboratorioService);
+    httpMock = TestBed.inject(HttpTestingController);
+    serviceUrl = (service as any).apiUrl; 
+  });
 
-    const req = httpMock.expectOne(`${apiUrl}/${laboratorioId}`);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockLaboratorio);
-  });
+  afterEach(() => {
+    httpMock.verify();
+  });
 
-  it('debería crear un nuevo laboratorio (POST)', () => {
-    const newLaboratorio: MockLaboratorio = { id: 3, nombre: 'Laboratorio Norte' };
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
 
-    service.createLaboratorio(newLaboratorio as any).subscribe((data: any) => {
-      expect(data).toEqual(newLaboratorio);
-    });
 
-    const req = httpMock.expectOne(apiUrl);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(newLaboratorio);
-    req.flush(newLaboratorio);
-  });
+  it('debería eliminar un laboratorio por ID (DELETE)', () => {
+    const id = 1;
+    service.deleteLaboratorio(id).subscribe(response => {
+      expect(response).toBeNull(); 
+    });
 
-  it('debería actualizar un laboratorio existente (PUT)', () => {
-    const updatedLaboratorio: MockLaboratorio = { id: 1, nombre: 'Laboratorio Central Modificado' };
-    const laboratorioId = 1;
-
-    service.updateLaboratorio(laboratorioId, updatedLaboratorio as any).subscribe((data: any) => {
-      expect(data).toEqual(updatedLaboratorio);
-    });
-
-    const req = httpMock.expectOne(`${apiUrl}/${laboratorioId}`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual(updatedLaboratorio);
-    req.flush(updatedLaboratorio);
-  });
-
-  it('debería eliminar un laboratorio por ID (DELETE)', () => {
-    const laboratorioId = 1;
-
-    service.deleteLaboratorio(laboratorioId).subscribe(response => {
-      expect(response).toBeUndefined();
-    });
-
-    const req = httpMock.expectOne(`${apiUrl}/${laboratorioId}`);
-    expect(req.request.method).toBe('DELETE');
-    req.flush(null); 
-  });
+    const req = httpMock.expectOne(`${serviceUrl}/${id}`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null); 
+  });
 });

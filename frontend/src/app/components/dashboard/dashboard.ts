@@ -1,14 +1,15 @@
 import { Component, OnInit, Inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
-    
-   /**
-    * Componente que se utiliza como pagina inicial del sistema
-    * muestra 4 cuadros con informacion del sistema
-    */
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+/**
+ * Componente que se utiliza como pagina inicial del sistema
+ * muestra 4 cuadros con informacion del sistema
+ */
 
 interface SmallBox {
   number: number | string;
@@ -17,6 +18,13 @@ interface SmallBox {
   bgClass: string;
   svgPath: string;
   linkClass: string;
+}
+
+interface DashboardStats {
+  usuarios: number;
+  tickets: number;
+  laboratorios: number;
+  analisis: number;
 }
 
 @Component({
@@ -29,75 +37,74 @@ interface SmallBox {
     FormsModule
   ],
 })
-
-/**
- * Servicio que maneja la página de dashboard
- * en la cual habrá 4 cuadros de información respecto a cantidades de
- * usuarios / tickets / laboratorios / herramientas.
- */
-
 export class Dashboard implements OnInit {
+
   smallBoxes: SmallBox[] = [];
+
+  private apiUrl = `${environment.apiUrl}/dashboard/stats`;
 
   constructor(
     private router: Router,
+    private http: HttpClient,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
-      /**
-       * @deprecated Parámetro que impide ingresar a dashboard en caso que quiera ingresar
-       * Deprecado por Authguard
-       */
-
   ngOnInit(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      const user = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
-      if (!user && this.router.url !== '/login') {
-        alert('Debes iniciar sesión para acceder a esta página.');
-        this.router.navigate(['/login']);
-        return;
-      }
-
-      /**
-       * Obtención de valor de los 4 tipos de registros para mostrar
-       * y visualización en smallboxes
-       */
-
-      const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-      const tickets = JSON.parse(localStorage.getItem('tickets') || '[]');
-      const laboratorios = JSON.parse(localStorage.getItem('laboratorios') || '[]');
-      const analisis = JSON.parse(localStorage.getItem('analisis') || '[]');      
-
-      this.smallBoxes = [
-        {
-          number: usuarios.length,
-          text: 'Usuarios Registrados',
-          bgClass: 'primary',
-          svgPath: `<path d="M6.25 6.375a4.125 4.125 0 118.25 0 ..."></path>`,
-          linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
-        },
-        {
-          number: tickets.length,
-          text: 'Tickets Levantados',
-          bgClass: 'success',
-          svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
-          linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
-        },
-        {
-          number: laboratorios.length,
-          text: 'Laboratorios',
-          bgClass: 'warning',
-          svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
-          linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
-        },
-        {
-          number: analisis.length,
-          text: 'Analisis',
-          bgClass: 'danger',
-          svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
-          linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
-        }
-      ];
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
     }
+
+    // Validación de sesión (puedes eliminarla cuando uses AuthGuard)
+    const user = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
+    if (!user && this.router.url !== '/login') {
+      alert('Debes iniciar sesión para acceder a esta página.');
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    this.cargarDashboard();
+  }
+
+  /**
+   * Obtiene las estadísticas reales desde la base de datos
+   */
+  private cargarDashboard(): void {
+    this.http.get<DashboardStats>(this.apiUrl).subscribe({
+      next: (data) => {
+        this.smallBoxes = [
+          {
+            number: data.usuarios,
+            text: 'Usuarios Registrados',
+            bgClass: 'primary',
+            svgPath: `<path d="M6.25 6.375a4.125 4.125 0 118.25 0 ..."></path>`,
+            linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
+          },
+          {
+            number: data.tickets,
+            text: 'Tickets Levantados',
+            bgClass: 'success',
+            svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
+            linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
+          },
+          {
+            number: data.laboratorios,
+            text: 'Laboratorios',
+            bgClass: 'warning',
+            svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
+            linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
+          },
+          {
+            number: data.analisis,
+            text: 'Análisis',
+            bgClass: 'danger',
+            svgPath: `<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c..."></path>`,
+            linkClass: 'link-light link-underline-opacity-0 link-underline-opacity-50-hover'
+          }
+        ];
+      },
+      error: (err) => {
+        console.error('Error cargando dashboard', err);
+      }
+    });
   }
 }

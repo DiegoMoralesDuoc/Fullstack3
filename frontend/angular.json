@@ -22,17 +22,28 @@
               {
                 "glob": "**/*",
                 "input": "src/assets",
-                "output": "/assets"
+                "output": "assets"
               },
               "src/favicon.ico"
             ],
             "styles": [
               "src/styles.scss",
               "src/styles.css"
-            ]
+            ],
+            "scripts": []
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                }
+              ],
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "extractLicenses": true,
               "budgets": [
                 {
                   "type": "initial",
@@ -44,13 +55,13 @@
                   "maximumWarning": "4kB",
                   "maximumError": "8kB"
                 }
-              ],
-              "outputHashing": "all"
+              ]
             },
             "development": {
               "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true
+              "outputHashing": "none",
+              "sourceMap": true,
+              "extractLicenses": false
             }
           },
           "defaultConfiguration": "production"
@@ -74,7 +85,6 @@
           "builder": "@angular/build:karma",
           "options": {
             "karmaConfig": "karma.conf.js",
-            "codeCoverage": true,
             "polyfills": [
               "zone.js",
               "zone.js/testing"
@@ -84,14 +94,15 @@
               {
                 "glob": "**/*",
                 "input": "src/assets",
-                "output": "/assets"
+                "output": "assets"
               },
               "src/favicon.ico"
             ],
             "styles": [
               "src/styles.scss",
               "src/styles.css"
-            ]
+            ],
+            "scripts": []
           }
         }
       }

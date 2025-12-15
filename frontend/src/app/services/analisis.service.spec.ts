@@ -1,97 +1,88 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { AnalisisService } from './analisis.service';
-
-type MockAnalisis = { id: number, nombre: string };
+import { Analisis } from '../models/analisis';
 
 describe('AnalisisService', () => {
-  let service: AnalisisService;
-  let httpMock: HttpTestingController;
-  const apiUrl = 'http://localhost:8080/analisis';
+  let service: AnalisisService;
+  let httpMock: HttpTestingController;
+  const apiUrl = '/api/analisis';
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [AnalisisService]
-    });
-    
-    service = TestBed.inject(AnalisisService);
-    httpMock = TestBed.inject(HttpTestingController);
-  });
+  const mockAnalisisList: Analisis[] = [
+    { id: 1, nombre: 'Glucosa', tipo: 'Sangre', fechaCreacion: new Date('2025-12-15') },
+    { id: 2, nombre: 'Colesterol', tipo: 'Sangre', fechaCreacion: new Date('2025-12-15') }
+  ];
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  const newAnalisis: Analisis = { id: 3, nombre: 'Orina', tipo: 'Orina', fechaCreacion: new Date('2025-12-15') };
+  const updatedAnalisis: Analisis = { id: 1, nombre: 'Glucosa Modificada', tipo: 'Sangre', fechaCreacion: new Date('2025-12-15') };
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
-  });
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [AnalisisService]
+    });
 
-  it('debería obtener la lista de análisis (GET)', () => {
-    const mockAnalisis: MockAnalisis[] = [
-      { id: 1, nombre: 'Glucosa' },
-      { id: 2, nombre: 'Colesterol' }
-    ];
+    service = TestBed.inject(AnalisisService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
 
-    service.getAnalisis().subscribe((data: any) => {
-      expect(data.length).toBe(2);
-      expect(data).toEqual(mockAnalisis);
-    });
+  afterEach(() => {
+    httpMock.verify();
+  });
 
-    const req = httpMock.expectOne(apiUrl);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockAnalisis);
-  });
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
 
-  it('debería obtener un análisis por ID (GET)', () => {
-    const mockAnalisis: MockAnalisis = { id: 1, nombre: 'Glucosa' };
-    const analisisId = 1;
+  it('debería obtener la lista de análisis (GET)', () => {
+    service.getAnalisis().subscribe(data => {
+      expect(data).toEqual(mockAnalisisList);
+    });
 
-    service.getAnalisisById(analisisId).subscribe((data: any) => {
-      expect(data).toEqual(mockAnalisis as any);
-    });
+    const req = httpMock.expectOne(apiUrl);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockAnalisisList);
+  });
 
-    const req = httpMock.expectOne(`${apiUrl}/${analisisId}`);
-    expect(req.request.method).toBe('GET');
-    req.flush(mockAnalisis);
-  });
+  it('debería obtener un análisis por ID (GET)', () => {
+    service.getAnalisisById(1).subscribe(data => {
+      expect(data).toEqual(mockAnalisisList[0]);
+    });
 
-  it('debería crear un nuevo análisis (POST)', () => {
-    const newAnalisis: MockAnalisis = { id: 3, nombre: 'Orina' };
+    const req = httpMock.expectOne(`${apiUrl}/1`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockAnalisisList[0]);
+  });
 
-    service.createAnalisis(newAnalisis as any).subscribe((data: any) => {
-      expect(data).toEqual(newAnalisis);
-    });
+  it('debería crear un nuevo análisis (POST)', () => {
+    service.createAnalisis(newAnalisis).subscribe(data => {
+      expect(data).toEqual(newAnalisis);
+    });
 
-    const req = httpMock.expectOne(apiUrl);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(newAnalisis);
-    req.flush(newAnalisis);
-  });
+    const req = httpMock.expectOne(apiUrl);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(newAnalisis);
+    req.flush(newAnalisis);
+  });
 
-  it('debería actualizar un análisis existente (PUT)', () => {
-    const updatedAnalisis: MockAnalisis = { id: 1, nombre: 'Glucosa Modificada' };
-    const analisisId = 1;
+  it('debería actualizar un análisis existente (PUT)', () => {
+    service.updateAnalisis(1, updatedAnalisis).subscribe(data => {
+      expect(data).toEqual(updatedAnalisis);
+    });
 
-    service.updateAnalisis(analisisId, updatedAnalisis as any).subscribe((data: any) => {
-      expect(data).toEqual(updatedAnalisis);
-    });
+    const req = httpMock.expectOne(`${apiUrl}/1`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(updatedAnalisis);
+    req.flush(updatedAnalisis);
+  });
 
-    const req = httpMock.expectOne(`${apiUrl}/${analisisId}`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual(updatedAnalisis);
-    req.flush(updatedAnalisis);
-  });
+  it('debería eliminar un análisis por ID (DELETE)', () => {
+    service.deleteAnalisis(1).subscribe(response => {
+      expect(response).toBeNull();
+    });
 
-  it('debería eliminar un análisis por ID (DELETE)', () => {
-    const analisisId = 1;
-
-    service.deleteAnalisis(analisisId).subscribe(response => {
-      expect(response).toBeUndefined();
-    });
-
-    const req = httpMock.expectOne(`${apiUrl}/${analisisId}`);
-    expect(req.request.method).toBe('DELETE');
-    req.flush(null); 
-  });
+    const req = httpMock.expectOne(`${apiUrl}/1`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null); 
+  });
 });

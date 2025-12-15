@@ -5,21 +5,29 @@ import { AuthGuard } from './auth.guard';
 import { RouterStateSnapshot } from '@angular/router';
 import { PLATFORM_ID } from '@angular/core';
 
+const mockSessionStorage = {
+  data: {} as Record<string, string | null>,
+  getItem: (key: string) => mockSessionStorage.data[key] || null,
+  setItem: (key: string, value: string) => {
+    mockSessionStorage.data[key] = value;
+  },
+  clear: () => {
+    mockSessionStorage.data = {};
+  },
+};
+const sessionStorageGetItemSpy = spyOn(mockSessionStorage, 'getItem');
+
 describe('AuthGuard (Browser Mode)', () => {
   let guard: AuthGuard;
   let router: Router;
-  let sessionStorageGetItemSpy: jasmine.Spy;
 
-  beforeAll(() => {
-    // CLAVE FINAL: Espiamos directamente en window.sessionStorage para mayor compatibilidad
-    sessionStorageGetItemSpy = spyOn(window.sessionStorage, 'getItem'); 
-  });
-  
-  afterAll(() => {
-    sessionStorageGetItemSpy.and.callThrough();
-  });
-  
+
   beforeEach(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      value: mockSessionStorage,
+      writable: true,
+    });
+    
     TestBed.configureTestingModule({
       imports: [RouterTestingModule],
       providers: [
@@ -31,11 +39,11 @@ describe('AuthGuard (Browser Mode)', () => {
     guard = TestBed.inject(AuthGuard);
     router = TestBed.inject(Router);
     
-    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true)); 
-    
-    // Limpiamos llamadas y establecemos el valor por defecto a 'no logueado'
+    mockSessionStorage.clear();
     sessionStorageGetItemSpy.calls.reset();
-    sessionStorageGetItemSpy.and.returnValue(null); 
+    sessionStorageGetItemSpy.and.callFake(mockSessionStorage.getItem);
+    
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true)); 
   });
   
   afterEach(() => {
@@ -47,22 +55,22 @@ describe('AuthGuard (Browser Mode)', () => {
   });
 
   it('should allow access when logged in', () => {
-    sessionStorageGetItemSpy.and.callFake((key) => {
-      if (key === 'isLoggedIn') return 'true';
-      return null;
-    });
-
+    mockSessionStorage.setItem('isLoggedIn', 'true');
+    
     const state = { url: 'dashboard' } as RouterStateSnapshot;
     const canActivate = guard.canActivate({} as any, state);
+    
+    expect(sessionStorageGetItemSpy).toHaveBeenCalledWith('isLoggedIn');
     expect(canActivate).toBeTrue();
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('should deny access and redirect when not logged in', () => {
-    sessionStorageGetItemSpy.and.returnValue(null);
-
+    
     const state = { url: 'dashboard' } as RouterStateSnapshot;
     const canActivate = guard.canActivate({} as any, state);
+    
+    expect(sessionStorageGetItemSpy).toHaveBeenCalledWith('isLoggedIn'); 
     expect(canActivate).toBeFalse();
     expect(router.navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { returnUrl: 'dashboard' }
@@ -75,19 +83,19 @@ describe('AuthGuard (Server Mode)', () => {
     let localRouter: Router;
     
     beforeEach(() => {
-        TestBed.resetTestingModule(); 
+      TestBed.resetTestingModule(); 
         
-        TestBed.configureTestingModule({
-            imports: [RouterTestingModule],
-            providers: [
-                AuthGuard,
-                { provide: PLATFORM_ID, useValue: 'server' }
-            ]
-        });
+      TestBed.configureTestingModule({
+          imports: [RouterTestingModule],
+          providers: [
+              AuthGuard,
+              { provide: PLATFORM_ID, useValue: 'server' }
+          ]
+      });
         
-        serverGuard = TestBed.inject(AuthGuard);
-        localRouter = TestBed.inject(Router);
-        spyOn(localRouter, 'navigate'); 
+      serverGuard = TestBed.inject(AuthGuard);
+      localRouter = TestBed.inject(Router);
+      spyOn(localRouter, 'navigate'); 
     });
     
     it('should allow access', () => {

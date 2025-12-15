@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Login } from './login';
 import { Router } from '@angular/router';
 import { UsuarioService } from '../../services/usuarios.service';
@@ -6,115 +6,149 @@ import { of } from 'rxjs';
 import Swal from 'sweetalert2';
 import { PLATFORM_ID } from '@angular/core';
 import { Usuario } from '../../models/usuario';
-import { fakeAsync, tick } from '@angular/core/testing';
+
+const mockStorage = {
+  data: {} as Record<string, string | null>,
+  getItem: (key: string) => mockStorage.data[key] || null,
+  setItem: (key: string, value: string) => { mockStorage.data[key] = value; },
+  removeItem: (key: string) => { delete mockStorage.data[key]; },
+  clear: () => { mockStorage.data = {}; },
+};
+
+let localStorageGetItemSpy: jasmine.Spy;
+let sessionStorageGetItemSpy: jasmine.Spy;
 
 describe('Login Component', () => {
-  let component: Login;
-  let fixture: ComponentFixture<Login>;
-  let routerSpy: jasmine.SpyObj<Router>;
-  let usuarioServiceSpy: jasmine.SpyObj<UsuarioService>;
+  let component: Login;
+  let fixture: ComponentFixture<Login>;
+  let routerSpy: jasmine.SpyObj<Router>;
+  let usuarioServiceSpy: jasmine.SpyObj<UsuarioService>;
 
-  beforeEach(async () => {
-    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
-    usuarioServiceSpy = jasmine.createSpyObj('UsuarioService', ['getUsuarios']);
+  beforeAll(() => {
+    // CREAR LOS SPIES SÓLO UNA VEZ (antes de todas las pruebas)
+    localStorageGetItemSpy = spyOn(mockStorage, 'getItem').and.callThrough();
+    // Como mockStorage es compartido, el spy en sessionStorage apuntará al mismo método (getItem)
+    // No es necesario un segundo spy para 'getItem' si el mock es el mismo objeto.
+    // Usaremos un alias para mantener la estructura de tu código si es que tu código original
+    // llamaba a sessionStorage.getItem. Si no, usaremos el mismo.
+    sessionStorageGetItemSpy = localStorageGetItemSpy; 
 
-    await TestBed.configureTestingModule({
-      imports: [Login],
-      providers: [
-        { provide: Router, useValue: routerSpy },
-        { provide: UsuarioService, useValue: usuarioServiceSpy },
-        { provide: PLATFORM_ID, useValue: 'browser' }
-      ]
-    }).compileComponents();
+    Object.defineProperty(window, 'localStorage', { value: mockStorage, writable: true });
+    Object.defineProperty(window, 'sessionStorage', { value: mockStorage, writable: true });
+  });
 
-    fixture = TestBed.createComponent(Login);
-    component = fixture.componentInstance;
-  });
 
-  afterEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
+  beforeEach(async () => {
+    // LIMPIAR Y RESETEAR EN CADA PRUEBA
+    mockStorage.clear();
+    localStorageGetItemSpy.calls.reset();
 
-  it('debería crearse', () => {
-    expect(component).toBeTruthy();
-  });
+    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    usuarioServiceSpy = jasmine.createSpyObj('UsuarioService', ['login']);
 
-  it('debería cargar email desde localStorage si remember es true', () => {
-    localStorage.setItem('savedEmail', 'test@test.com');
-    localStorage.setItem('remember', 'true');
+    await TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [
+        { provide: Router, useValue: routerSpy },
+        { provide: UsuarioService, useValue: usuarioServiceSpy },
+        { provide: PLATFORM_ID, useValue: 'browser' }
+      ]
+    }).compileComponents();
 
-    component.ngOnInit();
+    fixture = TestBed.createComponent(Login);
+    component = fixture.componentInstance;
+  });
 
-    expect(component.email).toBe('test@test.com');
-    expect(component.remember).toBeTrue();
-  });
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
-  it('debería iniciar sesión correctamente', fakeAsync(() => {
-    const usuarioMock: Usuario = {
-      correo: 'test@test.com',
-      password: '1234',
-      nombre: 'Test',
-      apellidos: 'User',
-      rol: 'USER'
-    };
+  it('debería crearse', () => {
+    expect(component).toBeTruthy();
+  });
 
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([usuarioMock]));
-    spyOn(Swal, 'fire').and.returnValue(Promise.resolve<any>({}));
+  it('debería cargar email desde localStorage si remember es true', () => {
+    localStorage.setItem('savedEmail', 'test@test.com');
+    localStorage.setItem('remember', 'true');
 
-    component.email = 'test@test.com';
-    component.password = '1234';
-    component.remember = true;
+    component.ngOnInit();
 
-    component.login();
+    expect(component.email).toBe('test@test.com');
+    expect(component.remember).toBeTrue();
+  });
 
-    tick(); // Ejecutar el async code
+  it('debería iniciar sesión correctamente', fakeAsync(() => {
+    const usuarioMock: Usuario = {
+      correo: 'test@test.com',
+      password: '1234',
+      nombre: 'Test',
+      apellidos: 'User',
+      rol: 'USER'
+    };
 
-    expect(sessionStorage.getItem('isLoggedIn')).toBe('true');
-    expect(localStorage.getItem('savedEmail')).toBe('test@test.com');
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/dashboard']);
-  }));
+    usuarioServiceSpy.login.and.returnValue(of(usuarioMock));
+    spyOn(Swal, 'fire').and.returnValue(Promise.resolve<any>({}));
 
-  it('debería mostrar error si las credenciales son incorrectas', fakeAsync(() => {
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([]));
-    spyOn(Swal, 'fire');
+    component.email = 'test@test.com';
+    component.password = '1234';
+    component.remember = true;
 
-    component.email = 'x@x.com';
-    component.password = 'wrong';
+    component.login();
 
-    component.login();
+    tick();
 
-    tick(); // Ejecutar el async code
+    expect(sessionStorage.getItem('isLoggedIn')).toBe('true');
+    expect(localStorage.getItem('savedEmail')).toBe('test@test.com');
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/dashboard']);
+  }));
 
-    expect(Swal.fire).toHaveBeenCalled();
-  }));
+  it('debería mostrar error si las credenciales son incorrectas', fakeAsync(() => {
+    usuarioServiceSpy.login.and.returnValue(of(null));
+    spyOn(Swal, 'fire');
 
-  it('debería limpiar localStorage si remember es false', fakeAsync(() => {
-    const usuarioMock: Usuario = {
-      correo: 'a@a.com',
-      password: '123',
-      nombre: 'A',
-      apellidos: 'B',
-      rol: 'USER'
-    };
+    component.email = 'x@x.com';
+    component.password = 'wrong';
 
-    usuarioServiceSpy.getUsuarios.and.returnValue(of([usuarioMock]));
-    spyOn(Swal, 'fire').and.returnValue(Promise.resolve<any>({}));
+    component.login();
 
-    component.email = 'a@a.com';
-    component.password = '123';
-    component.remember = false;
+    tick();
 
-    component.login();
+    expect(Swal.fire).toHaveBeenCalledWith(jasmine.objectContaining({
+      icon: 'error',
+      title: 'Credenciales incorrectas'
+    }));
+  }));
 
-    tick(); // Ejecutar el async code
+  it('debería limpiar localStorage si remember es false', fakeAsync(() => {
+    const usuarioMock: Usuario = {
+      correo: 'a@a.com',
+      password: '123',
+      nombre: 'A',
+      apellidos: 'B',
+      rol: 'USER'
+    };
 
-    expect(localStorage.getItem('savedEmail')).toBeNull();
-    expect(localStorage.getItem('remember')).toBeNull();
-  }));
+    localStorage.setItem('savedEmail', 'email_a_borrar@test.com');
+    localStorage.setItem('remember', 'true');
 
-  it('debería navegar a recuperar contraseña', () => {
-    component.goToRecuperarPass();
-    expect(routerSpy.navigate).toHaveBeenCalledWith(['/recuperarpass']);
-  });
+    usuarioServiceSpy.login.and.returnValue(of(usuarioMock));
+    spyOn(Swal, 'fire').and.returnValue(Promise.resolve<any>({}));
+
+    component.email = 'a@a.com';
+    component.password = '123';
+    component.remember = false;
+
+    component.login();
+
+    tick();
+
+    expect(localStorage.getItem('savedEmail')).toBeNull();
+    expect(localStorage.getItem('remember')).toBeNull();
+  }));
+
+  it('debería navegar a recuperar contraseña', () => {
+    component.goToRecuperarPass();
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/recuperarpass']);
+  });
 });

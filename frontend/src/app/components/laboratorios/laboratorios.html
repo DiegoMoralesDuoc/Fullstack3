@@ -1,13 +1,13 @@
 <div class="app-content p-4">
   <div class="container-fluid">
-    <!-- Sección de agregar laboratorio -->
+    <!-- Sección de agregar/editar laboratorio -->
     <div class="card shadow-sm mb-4" *ngIf="showAdminSection">
       <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">Agregar Laboratorio</h5>
+        <h5 class="mb-0">{{ editMode ? 'Editar Laboratorio' : 'Agregar Laboratorio' }}</h5>
       </div>
 
       <div class="card-body">
-        <form [formGroup]="laboratorioForm" (ngSubmit)="agregarLaboratorio()">
+        <form [formGroup]="laboratorioForm" (ngSubmit)="guardarLaboratorio()">
           <div class="row">
             <div class="col-md-4 mb-3">
               <label for="nombre">Nombre Laboratorio</label>
@@ -35,9 +35,15 @@
               <input type="text" id="direccion" class="form-control" formControlName="direccion" />
             </div>
 
+            <!-- Selección de análisis disponible -->
             <div class="col-md-6 mb-3">
-              <label for="tipoanalisis">Tipo de Análisis</label>
-              <input type="text" id="tipoanalisis" class="form-control" formControlName="tipoanalisis" />
+              <label for="analisis">Análisis</label>
+              <select id="analisis" class="form-select" formControlName="analisis">
+                <option [ngValue]="null" disabled selected>Seleccione un análisis</option>
+                <option *ngFor="let a of analisis" [ngValue]="a">
+                  {{ a.nombre }} ({{ a.tipo }})
+                </option>
+              </select>
             </div>
 
             <div class="col-md-6 mb-3">
@@ -49,10 +55,14 @@
                 </option>
               </select>
             </div>
+
           </div>
 
-          <button class="btn btn-success" type="submit" [disabled]="!laboratorioForm.valid">
-            Agregar Laboratorio
+          <button class="btn btn-success me-2" type="submit" [disabled]="!laboratorioForm.valid">
+            {{ editMode ? 'Actualizar Laboratorio' : 'Agregar Laboratorio' }}
+          </button>
+          <button *ngIf="editMode" type="button" class="btn btn-secondary" (click)="cancelEdit()">
+            Cancelar
           </button>
         </form>
       </div>
@@ -72,7 +82,7 @@
                 <th>Región</th>
                 <th>Comuna</th>
                 <th>Dirección</th>
-                <th>Tipo de Análisis</th>
+                <th>Análisis</th>
                 <th>Director a Cargo</th>
                 <th>Acciones</th>
               </tr>
@@ -83,10 +93,13 @@
                 <td>{{ p.region }}</td>
                 <td>{{ p.comuna }}</td>
                 <td>{{ p.direccion }}</td>
-                <td>{{ p.tipoanalisis }}</td>
-                <td>{{ p.jefe ? (p.jefe.nombre + ' ' + p.jefe.apellidos) : '-' }}</td>
+                <td>{{ getNombreAnalisis(p) }}</td>
+                <td>{{ getNombreJefe(p) }}</td>
                 <td>
                   <ng-container *ngIf="showAdminSection">
+                    <button class="btn btn-primary btn-sm me-1" (click)="editarLaboratorio(p)">
+                      <i class="bi bi-pencil"></i> Editar
+                    </button>
                     <button class="btn btn-danger btn-sm" (click)="eliminarLaboratorio(p.id)">
                       <i class="bi bi-trash"></i> Eliminar
                     </button>
@@ -101,5 +114,6 @@
         </div>
       </div>
     </div>
+
   </div>
 </div>

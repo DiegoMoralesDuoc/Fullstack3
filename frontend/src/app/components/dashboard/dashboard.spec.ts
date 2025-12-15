@@ -1,174 +1,151 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { PLATFORM_ID } from '@angular/core';
 import { Dashboard } from './dashboard';
+import { Router } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
+import { PLATFORM_ID } from '@angular/core';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
-type SmallBoxMap = Record<string, number>;
+const mockUser = { id: 1, nombre: 'Test User' };
+const mockStats = { usuarios: 10, tickets: 5, laboratorios: 2, analisis: 3 };
 
-const mockUser = { id: 1, name: 'test' };
+const API_STATS_URL = '/dashboard/stats';
 
-const mockLocalStorageData = {
-  usuarios: [{ id: 1 }],
-  tickets: [{ id: 1 }],
-  laboratorios: [{ id: 1 }],
-  analisis: [{ id: 1 }]
+const mockSessionStorage = {
+  data: {} as Record<string, string | null>,
+  getItem: (key: string) => mockSessionStorage.data[key] || null,
+  setItem: (key: string, value: string) => {
+    mockSessionStorage.data[key] = value;
+  },
+  clear: () => {
+    mockSessionStorage.data = {};
+  },
 };
+const sessionStorageGetItemSpy = spyOn(mockSessionStorage, 'getItem');
 
-const setupStorageSpies = (sessionData: any, localData: Record<string, any> | null) => {
-  const sessionGetItemSpy = spyOn(sessionStorage, 'getItem').and.callFake((key: string) => {
-    if (key === 'currentUser') {
-      return sessionData ? JSON.stringify(sessionData) : null;
-    }
-    return null;
-  });
-
-  const localGetItemSpy = spyOn(localStorage, 'getItem').and.callFake((key: string) => {
-    if (localData && localData[key]) {
-      return JSON.stringify(localData[key]);
-    }
-    return null;
-  });
-
-  return { sessionGetItemSpy, localGetItemSpy };
-};
-
-
-describe('Dashboard', () => {
+describe('Dashboard Component', () => {
   let component: Dashboard;
   let fixture: ComponentFixture<Dashboard>;
   let routerSpy: jasmine.SpyObj<Router>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
-    routerSpy = jasmine.createSpyObj('Router', ['navigate'], {});
+    Object.defineProperty(window, 'sessionStorage', {
+      value: mockSessionStorage,
+      writable: true,
+    });
+    mockSessionStorage.data = { currentUser: JSON.stringify(mockUser) };
+    sessionStorageGetItemSpy.calls.reset();
+    sessionStorageGetItemSpy.and.callFake(mockSessionStorage.getItem);
+
+    routerSpy = jasmine.createSpyObj('Router', ['navigate'], { url: '/dashboard' });
 
     await TestBed.configureTestingModule({
-      imports: [Dashboard],
+      imports: [Dashboard, RouterTestingModule, HttpClientTestingModule],
       providers: [
-        { provide: Router, useValue: routerSpy },
-        { provide: PLATFORM_ID, useValue: 'browser' }
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: Router, useValue: routerSpy }
       ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Dashboard);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-      Object.defineProperty(routerSpy, 'url', { value: undefined, configurable: true });
-      
-      const alertSpy = (<any>window).alert;
-      if (jasmine.isSpy(alertSpy)) {
-          alertSpy.calls.reset();
-      }
-
-      const sessionGetItem = (<any>sessionStorage).getItem;
-      const localGetItem = (<any>localStorage).getItem;
-
-      if (jasmine.isSpy(sessionGetItem)) {
-        sessionGetItem.calls.reset();
-      }
-      if (jasmine.isSpy(localGetItem)) {
-        localGetItem.calls.reset();
-      }
-    });
-
-
-  it('should create the dashboard component', () => {
-    expect(component).toBeTruthy();
+    httpMock.verify();
+    mockSessionStorage.clear();
+    sessionStorageGetItemSpy.calls.reset();
   });
 
+  it('should create and fetch data', () => {
+    expect(component).toBeTruthy();
+    
+    fixture.detectChanges(); 
+    
+    const req = httpMock.expectOne(req => req.url.endsWith(API_STATS_URL));
+    req.flush(mockStats);
+    
+    expect(component.smallBoxes.length).toBe(4);
+  });
 
   it('should navigate to login if no current user and route is not /login', () => {
-    setupStorageSpies(null, null);
-    
-    Object.defineProperty(routerSpy, 'url', { get: () => '/dashboard', configurable: true });
     spyOn(window, 'alert');
+    mockSessionStorage.data = {};
+    sessionStorageGetItemSpy.and.callFake(mockSessionStorage.getItem);
 
-    component.ngOnInit();
+    fixture.detectChanges();
 
     expect(window.alert).toHaveBeenCalledWith('Debes iniciar sesión para acceder a esta página.');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
+    httpMock.expectNone(req => req.url.endsWith(API_STATS_URL)); 
   });
 
   it('should NOT navigate to login if route is /login even when no user', () => {
-    setupStorageSpies(null, null);
+    spyOn(window, 'alert');
+    mockSessionStorage.data = {};
+    sessionStorageGetItemSpy.and.callFake(mockSessionStorage.getItem);
     
     Object.defineProperty(routerSpy, 'url', { get: () => '/login', configurable: true });
-    spyOn(window, 'alert');
 
-    component.ngOnInit();
-
+    fixture.detectChanges(); 
+    
     expect(window.alert).not.toHaveBeenCalled();
     expect(routerSpy.navigate).not.toHaveBeenCalled();
+    
+    httpMock.expectNone(req => req.url.endsWith(API_STATS_URL)); 
   });
 
+  it('should load smallBoxes from API', () => {
+    fixture.detectChanges(); 
 
-  it('should initialize smallBoxes with 4 items when user exists and localStorage has data', () => {
-    setupStorageSpies(mockUser, mockLocalStorageData);
-
-    component.ngOnInit();
+    const req = httpMock.expectOne(req => req.url.endsWith(API_STATS_URL));
+    expect(req.request.method).toBe('GET');
+    req.flush(mockStats); 
 
     expect(component.smallBoxes.length).toBe(4);
-    expect(component.smallBoxes.map(b => b.number)).toEqual([1, 1, 1, 1]);
+    expect(component.smallBoxes.map(b => b.number)).toEqual([
+      mockStats.usuarios,
+      mockStats.tickets,
+      mockStats.laboratorios,
+      mockStats.analisis
+    ]);
   });
   
-  it('should handle empty localStorage gracefully', () => {
-    spyOn(window, 'alert');
+  it('should handle API error gracefully', () => {
+    spyOn(console, 'error');
 
-    component.ngOnInit();
+    fixture.detectChanges();
 
-    expect(component.smallBoxes.length).toBe(4);
-    component.smallBoxes.forEach(box => expect(box.number).toBe(0));
-    
-    expect(window.alert).not.toHaveBeenCalled();
-  });
+    const req = httpMock.expectOne(req => req.url.endsWith(API_STATS_URL));
+    expect(req.request.method).toBe('GET');
+    req.flush(null, { status: 500, statusText: 'Server Error' });
 
-  it('should handle partially filled localStorage', () => {
-    const partialData = {
-      usuarios: [{ id: 1 }],
-    };
-    setupStorageSpies(mockUser, partialData);
-
-    component.ngOnInit();
-
-    const boxes = component.smallBoxes;
-    expect(boxes.length).toBe(4);
-    
-    const map: SmallBoxMap = boxes.reduce(
-        (acc, b) => {
-            return { ...acc, [b.text]: b.number } as SmallBoxMap; 
-        }, 
-        {} as SmallBoxMap
-    );
-
-    expect(map['Usuarios Registrados']).toBe(1);
-    expect(map['Tickets Levantados']).toBe(0);
-    expect(map['Laboratorios']).toBe(0);
-    expect(map['Analisis']).toBe(0);
+    expect(component.smallBoxes.length).toBe(0);
+    expect(console.error).toHaveBeenCalled();
   });
 
 
   it('should not run ngOnInit logic when platform is not browser', async () => {
-    const sessionSpy = spyOn(sessionStorage, 'getItem');
-    const localSpy = spyOn(localStorage, 'getItem');
-    const alertSpy = spyOn(window, 'alert'); 
-
-    await TestBed.resetTestingModule().configureTestingModule({
-      imports: [Dashboard],
-      providers: [
-        { provide: Router, useValue: routerSpy },
-        { provide: PLATFORM_ID, useValue: 'server' }
-      ]
-    }).compileComponents();
+    await TestBed.resetTestingModule()
+      .configureTestingModule({
+        imports: [Dashboard, HttpClientTestingModule],
+        providers: [
+          { provide: PLATFORM_ID, useValue: 'server' }, 
+          { provide: Router, useValue: routerSpy }
+        ]
+      }).compileComponents();
 
     const fixtureServer = TestBed.createComponent(Dashboard);
     const componentServer = fixtureServer.componentInstance;
     
-    componentServer.ngOnInit();
+    const sessionStorageGetItemSpyServer = spyOn(sessionStorage, 'getItem');
+
+    fixtureServer.detectChanges();
 
     expect(componentServer.smallBoxes.length).toBe(0);
-    expect(sessionSpy).not.toHaveBeenCalled(); 
-    expect(localSpy).not.toHaveBeenCalled(); 
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(sessionStorageGetItemSpyServer).not.toHaveBeenCalled();
+    
+    TestBed.inject(HttpTestingController).verify();
   });
 });

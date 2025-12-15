@@ -3,50 +3,72 @@ import { HeaderComponent } from './header';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { PLATFORM_ID } from '@angular/core';
-import Swal from 'sweetalert2';
+import Swal, { SweetAlertResult } from 'sweetalert2';
 
-// 1. Definición del Mock de Swal
-const mockSwal = {
-  fire: jasmine.createSpy('fire'), // No ponemos .and.returnValue aquí
+// Mocks de respuesta de SweetAlert2 (completos)
+const swalConfirmed: SweetAlertResult<any> = {
+  isConfirmed: true,
+  isDenied: false,
+  isDismissed: false,
+  value: true,
 };
+
+const swalCancelled: SweetAlertResult<any> = {
+  isConfirmed: false,
+  isDenied: false,
+  isDismissed: true,
+  dismiss: Swal.DismissReason.cancel,
+};
+
+const mockSessionStorage = {
+  data: {} as Record<string, string | null>,
+  getItem: (key: string) => mockSessionStorage.data[key] || null,
+  setItem: (key: string, value: string) => {
+    mockSessionStorage.data[key] = value;
+  },
+  clear: () => {
+    mockSessionStorage.data = {};
+  },
+};
+const sessionStorageGetItemSpy = spyOn(mockSessionStorage, 'getItem');
+const sessionStorageClearSpy = spyOn(mockSessionStorage, 'clear');
+
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let router: Router;
-  let sessionStorageGetItemSpy: jasmine.Spy;
-  let sessionStorageClearSpy: jasmine.Spy;
+  let routerNavigateSpy: jasmine.Spy;
   let swalFireSpy: jasmine.Spy;
 
   beforeEach(async () => {
-    // 2. Establecemos el espía para que los tests puedan configurar el retorno
-    swalFireSpy = mockSwal.fire;
-    swalFireSpy.calls.reset();
+    Object.defineProperty(window, 'sessionStorage', {
+      value: mockSessionStorage,
+      writable: true,
+    });
     
-    // Forzamos la simulación global de Swal
-    (window as any).Swal = mockSwal;
+    sessionStorageGetItemSpy.calls.reset();
+    sessionStorageClearSpy.calls.reset();
+    sessionStorageGetItemSpy.and.callFake(mockSessionStorage.getItem); 
+
+    swalFireSpy = spyOn(Swal, 'fire').and.returnValue(Promise.resolve(swalConfirmed));
 
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule.withRoutes([])],
       providers: [
         { provide: PLATFORM_ID, useValue: 'browser' },
-        HeaderComponent
-      ]
+        HeaderComponent,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-
-    spyOn(router, 'navigate');
-
-    sessionStorageGetItemSpy = spyOn(window.sessionStorage, 'getItem').and.returnValue(null);
-    sessionStorageClearSpy = spyOn(window.sessionStorage, 'clear');
+    routerNavigateSpy = spyOn(router, 'navigate');
   });
 
   afterEach(() => {
-    sessionStorageGetItemSpy.calls.reset();
-    sessionStorageClearSpy.calls.reset();
+    swalFireSpy.calls.reset();
   });
 
   it('should create', () => {
@@ -55,61 +77,50 @@ describe('HeaderComponent', () => {
 
   describe('ngOnInit', () => {
     it('debería cargar el nombre del usuario si está logueado', () => {
-      // 🔑 SOLUCIÓN NGONINIT: Aseguramos que solo devolvemos el objeto con 'name'
-      const mockUser = { name: 'Diego Morales' };
-      sessionStorageGetItemSpy.and.returnValue(JSON.stringify(mockUser));
+      const mockUser = { nombre: 'Diego Morales', otros: 'datos' };
+      mockSessionStorage.setItem('currentUser', JSON.stringify(mockUser));
 
       component.ngOnInit();
-
+      
+      expect(sessionStorageGetItemSpy).toHaveBeenCalledWith('currentUser');
       expect(component.userName).toEqual('Diego Morales');
     });
 
     it('no debería cargar el nombre si no hay usuario logueado', () => {
+      mockSessionStorage.clear();
       component.ngOnInit();
-
-      expect(component.userName).toBeNull();
+      expect(component.userName).toEqual('');
     });
   });
 
   describe('logout', () => {
     it('debería cerrar sesión, limpiar sessionStorage y navegar a login si se confirma', async () => {
-      // 🔑 SOLUCIÓN LOGOUT: Configurar el retorno asíncrono DENTRO del test
-      swalFireSpy.and.returnValue(Promise.resolve({ isConfirmed: true }));
+      swalFireSpy.and.returnValue(Promise.resolve(swalConfirmed));
 
       component.logout();
+      await fixture.whenStable(); 
+      expect(swalFireSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ title: '¿Estás seguro?' })
+      );
       
-      // Espera que la promesa interna de Swal se resuelva
-      await fixture.whenStable();
-      
-      // Debe haber llamado a la primera alerta de confirmación
-      expect(swalFireSpy).toHaveBeenCalledWith(jasmine.objectContaining({ title: '¿Estás seguro?' }));
-      
-      // Se llaman las acciones de confirmación
       expect(sessionStorageClearSpy).toHaveBeenCalled();
-      expect(router.navigate).toHaveBeenCalledWith(['login']);
+      expect(routerNavigateSpy).toHaveBeenCalledWith(['/login']);
       
-      // Se llama a la alerta de éxito (es la segunda llamada a fire)
       expect(swalFireSpy).toHaveBeenCalledWith('Cerraste sesión', '', 'success');
       expect(swalFireSpy).toHaveBeenCalledTimes(2);
     });
 
     it('no debería cerrar sesión ni navegar si se cancela', async () => {
-      // 🔑 SOLUCIÓN LOGOUT: Configurar el retorno asíncrono DENTRO del test (cancelación)
-      swalFireSpy.and.returnValue(Promise.resolve({ isConfirmed: false }));
+      swalFireSpy.and.returnValue(Promise.resolve(swalCancelled));
 
       component.logout();
-      
-      // Espera que la promesa interna de Swal se resuelva
-      await fixture.whenStable();
+      await fixture.whenStable(); 
 
-      // Debe haber llamado a la alerta de confirmación
-      expect(swalFireSpy).toHaveBeenCalledWith(jasmine.objectContaining({ title: '¿Estás seguro?' }));
-      
-      // No se llaman las acciones de confirmación
+      expect(swalFireSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ title: '¿Estás seguro?' })
+      );
       expect(sessionStorageClearSpy).not.toHaveBeenCalled();
-      expect(router.navigate).not.toHaveBeenCalled();
-      
-      // Solo se llamó a fire una vez (la confirmación)
+      expect(routerNavigateSpy).not.toHaveBeenCalled();
       expect(swalFireSpy).toHaveBeenCalledTimes(1);
     });
   });

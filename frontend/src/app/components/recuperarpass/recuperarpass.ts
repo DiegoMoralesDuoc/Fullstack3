@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import Swal from 'sweetalert2';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-recuperarpass',
@@ -11,7 +12,7 @@ import Swal from 'sweetalert2';
   templateUrl: './recuperarpass.html',
   styleUrls: ['./recuperarpass.scss']
 })
-export class RecuperarPass  {
+export class RecuperarPass {
 
   email: string = '';
 
@@ -21,10 +22,10 @@ export class RecuperarPass  {
   ) {}
 
   recuperar() {
-
-    this.http.post('http://localhost:8080/usuarios/recuperar', {
-      correo: this.email
-    }).subscribe({
+    this.http.post(
+      `${environment.apiUrl}/usuarios/recuperar`,
+      { correo: this.email.trim() }
+    ).subscribe({
       next: () => {
         Swal.fire({
           icon: 'success',
@@ -32,7 +33,8 @@ export class RecuperarPass  {
           text: 'Revisa tu bandeja de entrada'
         });
       },
-      error: () => {
+      error: (err) => {
+        console.error(err);
         Swal.fire({
           icon: 'error',
           title: 'Correo no registrado',

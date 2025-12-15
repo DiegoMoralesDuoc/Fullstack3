@@ -1,20 +1,19 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import Swal from 'sweetalert2';
 
-
-    /**
-    * Componente que lista todos los usuarios del sistema
-    * tambien permite eliminar segun el rol
-    */
-
-
-  /**
-    * Intefaz de usuario con sus valores
-    */
+/**
+ * Componente que lista todos los usuarios del sistema
+ * también permite eliminar según el rol
+ */
 
 interface Usuario {
-  name: string;
-  email: string;
+  id: number;
+  nombre: string;
+  apellidos: string;
+  correo: string;
+  password: string;
   rol: string;
 }
 
@@ -25,22 +24,47 @@ interface Usuario {
   templateUrl: './listalluser.html',
   styleUrls: ['./listalluser.scss'],
 })
-
-  /**
-    * Lista todos los usuarios que existen registrados en el sistema
-    */
-
 export class Listalluser implements OnInit {
   usuarios: Usuario[] = [];
 
+  constructor(private http: HttpClient) {}
+
   ngOnInit(): void {
-    this.usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    this.cargarUsuarios();
   }
 
-  eliminarUsuario(email: string) {
-    if (confirm('¿Seguro que quieres eliminar este usuario?')) {
-      this.usuarios = this.usuarios.filter(u => u.email !== email);
-      localStorage.setItem('usuarios', JSON.stringify(this.usuarios));
-    }
+  cargarUsuarios() {
+    this.http.get<Usuario[]>('http://localhost:8080/usuarios').subscribe({
+      next: (data) => {
+        this.usuarios = data;  // Aquí ya asignamos el array directamente
+      },
+      error: (err) => {
+        console.error(err);
+        Swal.fire('Error', 'No se pudieron cargar los usuarios', 'error');
+      }
+    });
+  }
+
+  eliminarUsuario(id: number) {
+    Swal.fire({
+      title: '¿Seguro que quieres eliminar este usuario?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.http.delete(`http://localhost:8080/usuarios/${id}`).subscribe({
+          next: () => {
+            Swal.fire('Eliminado', 'Usuario eliminado correctamente', 'success');
+            this.cargarUsuarios();  // Recargar la lista después de eliminar
+          },
+          error: (err) => {
+            console.error(err);
+            Swal.fire('Error', 'No se pudo eliminar el usuario', 'error');
+          }
+        });
+      }
+    });
   }
 }

@@ -3,7 +3,7 @@
     <div class="card shadow-sm mb-4">
       <ng-container *ngIf="showAdminSection">
         <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">Agregar Analisis</h5>
+          <h5 class="mb-0">{{ editMode ? 'Actualizar Analisis' : 'Agregar Analisis' }}</h5>
         </div>
 
         <div class="card-body">
@@ -21,7 +21,7 @@
             </div>
 
             <button class="btn btn-success" type="submit" [disabled]="!analisiForm.valid">
-              Agregar Analisis
+              {{ editMode ? 'Actualizar' : 'Agregar' }} Analisis
             </button>
           </form>
         </div>
@@ -50,6 +50,9 @@
                 <td>{{ a.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</td>
                 <td>
                   <ng-container *ngIf="showAdminSection">
+                    <button class="btn btn-warning btn-sm me-1" (click)="editarAnalisi(a)">
+                      <i class="bi bi-pencil"></i> Editar
+                    </button>
                     <button class="btn btn-danger btn-sm" (click)="eliminarAnalisi(a.id)">
                       <i class="bi bi-trash"></i> Eliminar
                     </button>
@@ -61,7 +64,7 @@
               </tr>
             </tbody>
           </table>
-        </div>
       </div>
     </div>
   </div>
+</div>

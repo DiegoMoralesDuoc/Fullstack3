@@ -7,6 +7,15 @@ describe('Perfil Component', () => {
   let component: Perfil;
   let fixture: ComponentFixture<Perfil>;
 
+  const mockUser = { 
+    id: 1, 
+    nombre: 'Test', 
+    apellidos: 'User', 
+    correo: 'test@user.com', 
+    rol: 'user', 
+    password: '123456' 
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Perfil, FormsModule, CommonModule]
@@ -26,11 +35,8 @@ describe('Perfil Component', () => {
   });
 
   it('ngOnInit debería cargar currentUser desde sessionStorage', () => {
-    const mockUser = { email: 'test@user.com', name: 'Test User' };
     sessionStorage.setItem('currentUser', JSON.stringify(mockUser));
-
     component.ngOnInit();
-
     expect(component.currentUser).toEqual(mockUser);
   });
 
@@ -40,45 +46,30 @@ describe('Perfil Component', () => {
   });
 
   it('actualizarDatos debería actualizar correo y contraseña correctamente', () => {
-    const mockUser = { email: 'test@user.com', name: 'Test User', password: '123' };
-    sessionStorage.setItem('currentUser', JSON.stringify(mockUser));
-    localStorage.setItem('usuarios', JSON.stringify([mockUser]));
+      sessionStorage.setItem('currentUser', JSON.stringify(mockUser));
 
-    component.ngOnInit();
-    component.nuevoCorreo = 'nuevo@user.com';
-    component.nuevaPassword = '456';
+      component.ngOnInit();
+      component.nuevoCorreo = 'nuevo@user.com';
+      component.nuevaPassword = '456';
 
-    spyOn(window, 'alert');
+      spyOn(window, 'alert');
 
-    component.actualizarDatos();
+      component.actualizarDatos();
 
-    const updatedUser = JSON.parse(localStorage.getItem('usuarios')!)[0];
-    expect(updatedUser.email).toBe('nuevo@user.com');
-    expect(updatedUser.password).toBe('456');
-    expect(component.currentUser!.email).toBe('nuevo@user.com');
-    expect(component.nuevoCorreo).toBe('');
-    expect(component.nuevaPassword).toBe('');
-    expect(window.alert).toHaveBeenCalledWith('Datos actualizados correctamente.');
-  });
+      const storedUser = JSON.parse(sessionStorage.getItem('currentUser')!);
+
+      expect(storedUser.correo).toBe('nuevo@user.com');
+      expect(storedUser.password).toBe('456');
+      expect(component.currentUser!.correo).toBe('nuevo@user.com');
+      expect(component.nuevoCorreo).toBe('');
+      expect(component.nuevaPassword).toBe('');
+      expect(window.alert).toHaveBeenCalledWith('Datos actualizados correctamente'); 
+    });
 
   it('actualizarDatos no debería hacer nada si currentUser es null', () => {
     component.currentUser = null;
     spyOn(window, 'alert');
     component.actualizarDatos();
     expect(window.alert).not.toHaveBeenCalled();
-  });
-
-  it('actualizarDatos debería alertar si usuario no se encuentra en localStorage', () => {
-    const mockUser = { email: 'test@user.com', name: 'Test User' };
-    sessionStorage.setItem('currentUser', JSON.stringify(mockUser));
-    localStorage.setItem('usuarios', JSON.stringify([]));
-
-    component.ngOnInit();
-
-    spyOn(window, 'alert');
-
-    component.actualizarDatos();
-
-    expect(window.alert).toHaveBeenCalledWith('Error: Usuario no encontrado.');
   });
 });

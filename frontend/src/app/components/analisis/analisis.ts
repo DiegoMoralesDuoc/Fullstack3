@@ -6,20 +6,10 @@ import { JsonService } from '../../services/json.service';
 /* Conexion con backend */
 import { Analisis } from '../../models/analisis';
 import { AnalisisService } from '../../services/analisis.service';
-    /**
-    * Componente que registra, 
-    * muestra
-    * modifica
-    * y elimina analisis
-    * 
-    * PD Queda como "analisi" para que quede en singular y no en plural "analisis"
-    */
 
-
-    /**
-    * Interfaces de usuario y analisis
-    */
-
+/**
+ * Interfaces de usuario y analisis
+ */
 interface Usuario {
   name: string;
   email: string;
@@ -33,17 +23,14 @@ interface Usuario {
   templateUrl: './analisis.html',
   styleUrls: ['./analisis.scss']
 })
-
-    /**
-    * Se obtiene la información de la cual se requiere trabajar
-    * la region y comuna se obtiene de un json en un git
-    */
-
 export class AnalisisComponent implements OnInit {
   analisiForm!: FormGroup;
   analisis: Analisis[] = [];
   jefes: Usuario[] = [];
   showAdminSection: boolean = false;
+
+  editMode: boolean = false;
+  editId: number | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -60,20 +47,10 @@ export class AnalisisComponent implements OnInit {
       const usuarios: Usuario[] = JSON.parse(localStorage.getItem('usuarios') || '[]');
       this.jefes = usuarios.filter(u => u.rol === 'jefatura');
 
-    this.analisisService.getAnalisis().subscribe(data => {
-      this.analisis = data.map(a => ({
-        ...a,
-        fechaCreacion: new Date(a.fechaCreacion)
-      }));
-    });
-
+      this.cargarAnalisis();
     } else {
       this.analisis = [];
     }
-
-    /**
-    * Se validan los campos requeridos
-    */
 
     this.analisiForm = this.fb.group({
       nombre: ['', Validators.required],
@@ -81,27 +58,66 @@ export class AnalisisComponent implements OnInit {
     });
   }
 
-    agregarAnalisi() {
-      if (this.analisiForm.valid) {
-        const nuevoAnalisis: Analisis = {
-          ...this.analisiForm.value,
-          fechaCreacion: new Date().toISOString()
-        };
+  cargarAnalisis() {
+    this.analisisService.getAnalisis().subscribe(data => {
+      this.analisis = data.map(a => ({
+        ...a,
+        fechaCreacion: new Date(a.fechaCreacion)
+      }));
+    });
+  }
+
+  agregarAnalisi() {
+    if (!this.analisiForm.valid) return;
+
+    if (this.editMode && this.editId !== null) {
+      // Actualizar análisis existente
+      const updatedAnalisis: Analisis = {
+        ...this.analisiForm.value,
+        id: this.editId,
+        fechaCreacion: this.analisis.find(a => a.id === this.editId)?.fechaCreacion.toISOString() || new Date().toISOString()
+      };
+
+      this.analisisService.updateAnalisis(this.editId, updatedAnalisis).subscribe(res => {
+        const index = this.analisis.findIndex(a => a.id === this.editId);
+        if (index !== -1) this.analisis[index] = { ...res, fechaCreacion: new Date(res.fechaCreacion) };
+        this.cancelEdit();
+      });
+
+    } else {
+      // Crear nuevo análisis
+      const nuevoAnalisis: Analisis = {
+        ...this.analisiForm.value,
+        fechaCreacion: new Date().toISOString()
+      };
 
       this.analisisService.createAnalisis(nuevoAnalisis).subscribe(res => {
-        this.analisis.push(res);
+        this.analisis.push({ ...res, fechaCreacion: new Date(res.fechaCreacion) });
         this.analisiForm.reset();
-        });
-      }
+      });
     }
-
-      eliminarAnalisi(id: number) {
-        if (confirm('¿Seguro que quieres eliminar este análisis?')) {
-          this.analisisService.deleteAnalisis(id).subscribe(() => {
-            this.analisis = this.analisis.filter(a => a.id !== id);
-            });
-        }
-      }
   }
-  
 
+  eliminarAnalisi(id: number) {
+    if (confirm('¿Seguro que quieres eliminar este análisis?')) {
+      this.analisisService.deleteAnalisis(id).subscribe(() => {
+        this.analisis = this.analisis.filter(a => a.id !== id);
+      });
+    }
+  }
+
+  editarAnalisi(a: Analisis) {
+    this.editMode = true;
+    this.editId = a.id;
+    this.analisiForm.patchValue({
+      nombre: a.nombre,
+      tipo: a.tipo
+    });
+  }
+
+  cancelEdit() {
+    this.editMode = false;
+    this.editId = null;
+    this.analisiForm.reset();
+  }
+}

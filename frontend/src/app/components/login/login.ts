@@ -14,6 +14,7 @@ import { Usuario } from '../../models/usuario';
   styleUrls: ['./login.scss']
 })
 export class Login implements OnInit {
+
   email: string = '';
   password: string = '';
   remember: boolean = false;
@@ -37,12 +38,17 @@ export class Login implements OnInit {
   }
 
   login(): void {
-    this.usuarioService.getUsuarios().subscribe(usuarios => {
-      const usuario = usuarios.find(
-        u => u.correo === this.email && u.password === this.password
-      );
+    this.usuarioService.login(this.email, this.password).subscribe({
+      next: (usuario: Usuario | null) => {
 
-      if (usuario) {
+        if (!usuario) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Credenciales incorrectas'
+          });
+          return;
+        }
+
         sessionStorage.setItem('isLoggedIn', 'true');
         sessionStorage.setItem('currentUser', JSON.stringify(usuario));
 
@@ -59,18 +65,21 @@ export class Login implements OnInit {
           title: 'Inicio de sesión exitoso',
           timer: 1500,
           showConfirmButton: false
-        }).then(() => this.router.navigate(['/dashboard']));
+        }).then(() => {
+          this.router.navigate(['/dashboard']);
+        });
+      },
 
-      } else {
+      error: () => {
         Swal.fire({
           icon: 'error',
-          title: 'Credenciales incorrectas',
+          title: 'Error al conectar con el servidor'
         });
       }
     });
   }
 
-  goToRecuperarPass() {
+  goToRecuperarPass(): void {
     this.router.navigate(['/recuperarpass']);
   }
 }

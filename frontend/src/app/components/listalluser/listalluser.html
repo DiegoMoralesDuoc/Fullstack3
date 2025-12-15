@@ -17,11 +17,11 @@
             </thead>
             <tbody>
               <tr *ngFor="let usuario of usuarios">
-                <td>{{ usuario.name }}</td>
-                <td>{{ usuario.email }}</td>
+                <td>{{ usuario.nombre }}</td>
+                <td>{{ usuario.correo }}</td>
                 <td>{{ usuario.rol }}</td>
                 <td>
-                  <button class="btn btn-danger btn-sm" (click)="eliminarUsuario(usuario.email)">
+                  <button class="btn btn-danger btn-sm" (click)="eliminarUsuario(usuario.id)">
                     <i class="bi bi-trash"></i> Eliminar
                   </button>
                 </td>

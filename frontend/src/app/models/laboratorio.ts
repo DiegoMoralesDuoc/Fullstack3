@@ -1,5 +1,6 @@
 /* istanbul ignore file */
 import { Usuario } from './usuario';
+import { Analisis } from './analisis';
 
 export interface Laboratorio {
   id: number;
@@ -9,4 +10,5 @@ export interface Laboratorio {
   direccion: string;
   tipoanalisis: string;
   jefe?: Usuario;
+  analisis: Analisis;
 }
