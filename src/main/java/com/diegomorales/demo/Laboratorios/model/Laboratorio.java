@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import com.diegomorales.demo.Control_Usuarios.model.Usuario;
+import com.diegomorales.demo.Analisis.model.Analisis;
 
 @Entity
 @Table(name = "Laboratorio")
@@ -40,6 +41,11 @@ public class Laboratorio {
     @JoinColumn(name = "jefe_id")
     private Usuario jefe;
 
+    // Relación con análisis
+    @ManyToOne
+    @JoinColumn(name = "analisis_id")
+    private Analisis analisis;
+
     // Getters
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
@@ -48,6 +54,7 @@ public class Laboratorio {
     public String getDireccion() { return direccion; }
     public String getTipoanalisis() { return tipoanalisis; }
     public Usuario getJefe() { return jefe; }
+    public Analisis getAnalisis() { return analisis; }
 
     // Setters
     public void setId(Long id) { this.id = id; }
@@ -57,4 +64,5 @@ public class Laboratorio {
     public void setDireccion(String direccion) { this.direccion = direccion; }
     public void setTipoanalisis(String tipoanalisis) { this.tipoanalisis = tipoanalisis; }
     public void setJefe(Usuario jefe) { this.jefe = jefe; }
+    public void setAnalisis(Analisis analisis) { this.analisis = analisis; }
 }
