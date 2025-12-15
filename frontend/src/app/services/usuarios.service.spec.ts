@@ -84,7 +84,7 @@ describe('UsuarioService', () => {
   it('deleteUsuario: debería eliminar un usuario por ID', () => {
     const usuarioId = 1;
 
-    service.deleteUsuario(usuarioId).subscribe(response => {
+    service.deleteUsuario(usuarioId).subscribe(response => {5
       expect(response).toBeNull(); 
     });
 
