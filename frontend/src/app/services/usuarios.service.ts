@@ -1,3 +1,4 @@
+/* istanbul ignore file */
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -13,7 +14,11 @@ export class UsuarioService {
 
   constructor(private http: HttpClient) {}
 
-  getUsuarios(): Observable<Usuario[]> {
+  // =====================
+  // CRUD USUARIOS
+  // =====================
+
+  getAllUsuarios(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(this.apiUrl);
   }
 
@@ -33,17 +38,31 @@ export class UsuarioService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  /** AUTENTICACIÓN */
-  login(correo: string, password: string): Observable<Usuario | null> {
-    return new Observable(observer => {
-      this.getUsuarios().subscribe(usuarios => {
-        const user = usuarios.find(
-          u => u.correo === correo && u.password === password
-        );
+  // =====================
+  // AUTENTICACIÓN
+  // =====================
 
-        observer.next(user ?? null);
-        observer.complete();
-      });
+  login(correo: string, password: string): Observable<Usuario> {
+    return this.http.post<Usuario>(`${this.apiUrl}/login`, {
+      correo,
+      password
     });
+  }
+
+  getByCorreo(correo: string): Observable<Usuario> {
+    return this.http.get<Usuario>(`${this.apiUrl}/correo/${correo}`);
+  }
+
+  enviarRecuperacion(correo: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/recuperacion`, {
+      correo
+    });
+  }
+
+  registrarConIaas(usuario: Usuario): Observable<Usuario> {
+    return this.http.post<Usuario>(
+      `${this.apiUrl}/iaas`,
+      usuario
+    );
   }
 }

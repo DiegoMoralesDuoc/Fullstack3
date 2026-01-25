@@ -1,11 +1,14 @@
 /* istanbul ignore file */
 
+import { VehiculoTipo } from './vehiculo-tipo.enum';
+import { VehiculoEstado } from './vehiculo-estado.enum';
+
 export interface Vehiculo {
   id?: number;
   patente: string;
-  tipo: string;      // AUTO | MOTO | CAMION | BUS
-  linea?: string;    // Línea / recorrido
+  tipo: VehiculoTipo;
+  linea?: string;
   latitud?: number;
   longitud?: number;
-  estado?: string;   // EN_RUTA | DETENIDO | FUERA_SERVICIO
+  estado?: VehiculoEstado;
 }

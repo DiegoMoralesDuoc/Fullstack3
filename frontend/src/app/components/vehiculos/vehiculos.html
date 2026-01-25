@@ -1,0 +1,156 @@
+<div class="app-content p-4">
+  <div class="container-fluid">
+
+    <!-- Sección agregar / editar vehículo -->
+    <div class="card shadow-sm mb-4" *ngIf="showAdminSection">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+          {{ editMode ? 'Editar Vehículo' : 'Agregar Vehículo' }}
+        </h5>
+      </div>
+
+      <div class="card-body">
+        <form [formGroup]="vehiculoForm" (ngSubmit)="guardarVehiculo()">
+          <div class="row">
+
+            <!-- Patente -->
+            <div class="col-md-4 mb-3">
+              <label for="patente">Patente</label>
+              <input
+                type="text"
+                id="patente"
+                class="form-control"
+                formControlName="patente"
+              />
+            </div>
+
+            <!-- Tipo -->
+            <div class="col-md-4 mb-3">
+              <label for="tipo">Tipo</label>
+              <select
+                id="tipo"
+                class="form-select"
+                formControlName="tipo"
+              >
+                <option [value]="null" disabled>Seleccione tipo</option>
+                <option
+                  *ngFor="let tipo of tiposVehiculo"
+                  [value]="tipo"
+                >
+                  {{ tipo }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Línea -->
+            <div class="col-md-4 mb-3">
+              <label for="linea">Línea</label>
+              <input
+                type="text"
+                id="linea"
+                class="form-control"
+                formControlName="linea"
+              />
+            </div>
+
+            <!-- Estado -->
+            <div class="col-md-4 mb-3">
+              <label for="estado">Estado</label>
+              <select
+                id="estado"
+                class="form-select"
+                formControlName="estado"
+              >
+                <option [value]="null" disabled>Seleccione estado</option>
+                <option
+                  *ngFor="let estado of estadosVehiculo"
+                  [value]="estado"
+                >
+                  {{ estado }}
+                </option>
+              </select>
+            </div>
+
+          </div>
+
+          <!-- Botones -->
+          <button
+            class="btn btn-success me-2"
+            type="submit"
+            [disabled]="!vehiculoForm.valid"
+          >
+            {{ editMode ? 'Actualizar Vehículo' : 'Agregar Vehículo' }}
+          </button>
+
+          <button
+            *ngIf="editMode"
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelEdit()"
+          >
+            Cancelar
+          </button>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Tabla de vehículos -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">Listado de Vehículos</h5>
+      </div>
+
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead class="table-light">
+              <tr>
+                <th>Patente</th>
+                <th>Tipo</th>
+                <th>Línea</th>
+                <th>Estado</th>
+                <th>Latitud</th>
+                <th>Longitud</th>
+                <th *ngIf="showAdminSection">Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let v of vehiculos">
+                <td>{{ v.patente }}</td>
+                <td>{{ v.tipo }}</td>
+                <td>{{ v.linea || '-' }}</td>
+                <td>{{ v.estado || '-' }}</td>
+                <td>{{ v.latitud ?? '-' }}</td>
+                <td>{{ v.longitud ?? '-' }}</td>
+                <td *ngIf="showAdminSection">
+                  <button
+                    class="btn btn-primary btn-sm me-1"
+                    (click)="editarVehiculo(v)"
+                  >
+                    <i class="bi bi-pencil"></i> Editar
+                  </button>
+                  <button
+                    class="btn btn-danger btn-sm"
+                    (click)="eliminarVehiculo(v.id)"
+                  >
+                    <i class="bi bi-trash"></i> Eliminar
+                  </button>
+                </td>
+              </tr>
+
+              <tr *ngIf="vehiculos.length === 0">
+                <td colspan="7" class="text-center">
+                  No hay vehículos registrados.
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
